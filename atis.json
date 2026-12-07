@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07T17:38:27Z",
+ "generatedAt": "2026-12-07T17:48:47Z",
  "disclaimer": "비공식 정보입니다. 운항에는 공식 ATIS(주파수·ACARS)로 확인하세요.",
  "airports": {
   "RKSI": {
@@ -18,7 +18,7 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKSI",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -58,7 +58,7 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKSS",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -98,7 +98,7 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKPC",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -138,7 +138,7 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKPK",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -158,8 +158,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RKPK 071700Z 12002KT 8000 FEW005 SCT010 BKN040 15/14 Q1011",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "SPECI RKPK 071732Z 06005KT 4800 -DZ BR FEW005 SCT010 BKN040 14/13 Q1011 RMK CIG040",
+    "time": "2026-12-07T17:32:00Z"
    }
   },
   "RKTN": {
@@ -298,7 +298,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RJAA",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -318,8 +318,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RJAA 071700Z AUTO 33006KT 9999 OVC002 11/11 Q1008 TEMPO 3000 -SHRA BR",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "METAR RJAA 071730Z AUTO 31004KT 290V360 6000 BKN002 OVC016 11/11 Q1007 TEMPO 3000 -SHRA BR",
+    "time": "2026-12-07T17:30:00Z"
    }
   },
   "RJTT": {
@@ -333,15 +333,15 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RJTT",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
      "letter": "N",
-     "issued": "2026-12-07T17:36:00Z",
-     "text": "RJTT ARR ATIS N\n1736Z M1730\n(APCH)ILS Y RWY34R\nLDG RWY 34R\nDEP RWY 05\nDEP FREQ 126.0,\nRWY16R/34L AND RWY04/22 CLSD,\nM\n071730Z 36007KT 4000M -SHRA BR\nFEW003ST SCT004ST BKN006ST 13/12\nQ1008/A2979=\nQ/TWO NINE SEVEN NINE\nSTP",
-     "received": "2026-12-07T17:36:00Z",
-     "requestedBy": "JA792A"
+     "issued": "2026-12-07T17:39:00Z",
+     "text": "RJTT ARR ATIS N\n1739Z M1730\n(APCH)ILS Y RWY34R\nLDG RWY 34R\nDEP RWY 05\nDEP FREQ 126.0,\nRWY16R/34L AND RWY04/22\nCLSD,\nM\n071730Z 36007KT 4000M\n-SHRA BR\nFEW003ST SCT004ST\nBKN006ST 13/12\nQ1008/A2979=\nQ/TWO NINE SEVEN NINE\nSTP",
+     "received": "2026-12-07T17:40:00Z",
+     "requestedBy": "CV5571 (LX-VCH)"
     },
     {
      "type": "DEP",
@@ -353,8 +353,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RJTT 071700Z 36006KT 4500 -SHRA BR FEW004 BKN006 BKN008 13/12 Q1009 TEMPO FEW003 BKN005",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "METAR RJTT 071730Z 35007KT 4000 -SHRA BR FEW003 SCT004 BKN006 13/12 Q1008 TEMPO FEW003 BKN005",
+    "time": "2026-12-07T17:30:00Z"
    }
   },
   "RJBB": {
@@ -388,8 +388,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RJBB 071700Z AUTO 21016KT 9999 OVC008 21/20 Q1006 TEMPO 4000 BR",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "METAR RJBB 071730Z AUTO 21018KT 9999 OVC008 22/21 Q1005 NOSIG",
+    "time": "2026-12-07T17:30:00Z"
    }
   },
   "RJCC": {
@@ -493,8 +493,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RJGG 071700Z AUTO 21006KT 170V290 9999 -RA FEW004 BKN007 OVC010 //////TCU 15/15 Q1008 TEMPO 3000 SHRA BR FEW001 BKN005",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "METAR RJGG 071730Z AUTO 17006KT 120V240 8000 -RA BKN005 OVC007 //////TCU 15/15 Q1007 TEMPO 4000 -SHRA BR",
+    "time": "2026-12-07T17:30:00Z"
    }
   },
   "RJOO": {
@@ -563,8 +563,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR ROAH 071700Z AUTO 18007KT 9999 NCD 24/24 Q1016",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "METAR ROAH 071730Z AUTO 17007KT 9999 NCD 24/24 Q1016",
+    "time": "2026-12-07T17:30:00Z"
    }
   },
   "VHHH": {
@@ -578,7 +578,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.cad.gov.hk/ATIS/ATISweb/atis.php",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -629,8 +629,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RCTP 071700Z 18003KT 110V220 9999 FEW015 SCT200 25/23 Q1014 NOSIG RMK A2995",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "METAR RCTP 071730Z 14004KT 9999 FEW015 SCT200 25/23 Q1013 NOSIG RMK A2994",
+    "time": "2026-12-07T17:30:00Z"
    }
   },
   "RCSS": {
@@ -1084,8 +1084,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR WMKK 071700Z VRB02KT 9000 FEW017CB 28/25 Q1009 NOSIG",
-    "time": "2026-12-07T17:00:00Z"
+    "raw": "METAR WMKK 071730Z 00000KT 9000 FEW017CB 28/26 Q1009 NOSIG",
+    "time": "2026-12-07T17:30:00Z"
    }
   },
   "WIII": {
@@ -1301,7 +1301,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KLAX",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1326,7 +1326,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KSFO",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1351,7 +1351,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KJFK",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1376,7 +1376,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KEWR",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1401,7 +1401,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KORD",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1426,7 +1426,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KSEA",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1436,8 +1436,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR KSEA 071653Z 19011KT 10SM BKN014 BKN022 08/05 A3037 RMK AO2 SLP292 CIG 012V016 T00780050 $",
-    "time": "2026-12-07T16:53:00Z"
+    "raw": "SPECI KSEA 071740Z 18009KT 10SM BKN015 BKN040 BKN140 08/05 A3038 RMK AO2 CIG 013V018 T00830050",
+    "time": "2026-12-07T17:40:00Z"
    }
   },
   "KATL": {
@@ -1451,7 +1451,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KATL",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -1482,7 +1482,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KIAD",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1507,7 +1507,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KDFW",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ARR",
@@ -1538,7 +1538,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KIAH",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1563,7 +1563,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KLAS",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1588,7 +1588,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KBOS",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1613,7 +1613,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KONT",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1638,7 +1638,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/PANC",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1663,7 +1663,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/PHNL",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1688,15 +1688,15 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/CYVR",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",
-     "letter": "R",
-     "issued": "2026-12-07T17:00:00Z",
-     "text": "CYVR ARR ATIS R\n1700Z 06009KT 4SM -RA BR\nCIG OVC005 07/07 A3032\nAPCH RNAV Z OR Y OR ILS\nRWYS 08L AND 08R, SIMUL\nPRLL RWY OPS IN USE AND\nINFORM ARRL OF REQ APCH\nON INITIAL CTC. LDG RWY\n08L PRI AND 08R SRY DEP\nRWY 08R. RSC 08R 5/5/5\n100 PCT WET, 100 PCT\nWET, 100 PCT WET. VALID\nDEC 07 1054 - DEC 07\n1854. RSC 08L 5/5/5 100\nPCT WET, 100 PCT WET,\n100 PCT WET. VALID DEC\n07 1207 - DEC 07 2007.\nXTNSV BIRD ACT INVOF\nARPT. INFORM CYVR ATC\nINFO R",
-     "received": "2026-12-07T17:31:00Z",
-     "requestedBy": "QK8120 (CFJQZ)"
+     "letter": "T",
+     "issued": "2026-12-07T17:28:00Z",
+     "text": "CYVR ARR ATIS T\n1728Z 05011KT 6SM -RA BR SCT006 CIG OVC009 07/07 A3032 APCH RNAV Z OR Y OR ILS RWYS 08L AND 08R, SIMUL PRLL RWY OPS IN USE AND INFORM ARRL OF REQ APCH ON INITIAL CTC. LDG RWY 08L PRI AND 08R SRY DEP RWY 08R. RSC 08R 5/5/5 100 PCT WET, 100 PCT WET, 100 PCT WET. VALID DEC 07 1732 - DEC 08 0132. RSC 08L 5/5/5 100 PCT WET, 100 PCT WET, 100 PCT WET. VALID DEC 07 1646 - DEC 08 0046. XTNSV BIRD ACT INVOF ARPT. INFORM CYVR ATC INFO T",
+     "received": "2026-12-07T17:43:00Z",
+     "requestedBy": "PR132 (RPC3501)"
     }
    ],
    "metar": {
@@ -1715,7 +1715,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/CYYZ",
-   "checkedAt": "2026-12-07T17:38:27Z",
+   "checkedAt": "2026-12-07T17:48:47Z",
    "atis": [
     {
      "type": "ATIS",

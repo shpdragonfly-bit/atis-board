@@ -65,7 +65,13 @@
 
 ## 캐나다
 
-NAV CANADA 공항은 도착·출발 공용 ATIS 하나를 방송합니다(출발로 요청해도 같은 ATIS가 이름표만 바뀌어 옴). 그래서 `airports.json`에서 `"combined": true`로 두고 "통합 ATIS" 한 장으로 보여줍니다. 자료는 atis.guru(ACARS 수집)이며, NAV CANADA AeroView는 이용약관상 복사·재배포·소프트웨어 통합이 금지되어 수집하지 않습니다.
+캐나다 15개 공항(`source: "navcanada"`)은 NAV CANADA AeroView의 ATIS 문자를 씁니다.
+
+1. 소유자 PC의 webdata_collector가 15분마다 AeroView를 읽어 CSV로 저장합니다.
+2. 같은 폴더의 `atis-board-upload.ps1`(윈도우 작업 스케줄러)이 그 CSV를 `data` 브랜치의 `canada.json`으로 올립니다.
+3. GitHub 수집기가 매 회차 `canada.json`을 읽어 다른 공항과 병합합니다. 카드에는 출처가 "NAV CANADA AeroView"로 표시됩니다.
+
+`canada.json`이 40분 넘게 갱신되지 않거나 해당 공항 ATIS가 75분보다 오래되면, atis.guru(`fallback`)도 30분에 한 번 확인해 더 최신인 쪽을 보여줍니다. 캐나다 ATIS는 도착·출발 공용 하나라 `combined: true`입니다.
 
 ## 오래된 ATIS 덮어쓰기 방지
 

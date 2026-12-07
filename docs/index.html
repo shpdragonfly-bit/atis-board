@@ -392,7 +392,7 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
         ${kv.length ? `<dl class="kv">${kv.map(x => `<dt>${x[0]}</dt><dd class="${x[2] ? "big" : ""}">${esc(x[1])}</dd>`).join("")}</dl>` : ""}
         ${ops.length ? `<ul class="ops">${ops.map(l => `<li class="${/CAUTION|GPS|GNSS|UNRELIABLE|CLSD|CLOSED|BIRD|SHEAR/i.test(l) ? "caution" : ""}">${esc(l)}</li>`).join("")}</ul>` : ""}
       </div></details>` : ""}
-      <div class="src">출처: ${esc(apt.sourceName || apt.source)}${extra ? " · " + extra : ""}</div>
+      <div class="src">출처: ${esc(a.sourceName || apt.sourceName || apt.source)}${extra ? " · " + extra : ""}</div>
     </article>`;
   }
 

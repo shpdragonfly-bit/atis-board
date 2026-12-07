@@ -236,7 +236,7 @@ FALLBACK_EVERY = timedelta(minutes=30)      # at most this often per airport
 
 
 def src_navcanada(icao: str, now: datetime) -> tuple[list[dict], str, bool]:
-    """Canadian ATIS text from NAV CANADA AeroView, collected on the owner's PC.
+    """Canadian ATIS text from NAV CANADA NC-AeroView, collected on the owner's PC.
 
     Returns the items, the source page and whether they are fresh enough to use alone.
     """
@@ -263,7 +263,7 @@ SOURCE_NAMES = {
     "faa": "FAA D-ATIS (datis.clowd.io)",
     "atisguru": "ACARS 수집 D-ATIS (atis.guru)",
     "hkcad": "홍콩 민항처 공식 ATIS",
-    "navcanada": "NAV CANADA AeroView",
+    "navcanada": "NAV CANADA NC-AeroView",
 }
 
 

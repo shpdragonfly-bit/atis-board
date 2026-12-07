@@ -86,8 +86,6 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then rounds=1; fi
           for i in $(seq 1 "$rounds"); do
             echo "::group::Round $i of $rounds ($(date -u +%H:%MZ))"
-            # pick up files uploaded to the data branch since the last round (canada.json from the PC)
-            git -C store pull -q --rebase origin data || echo "data pull failed"
             python scripts/collect.py || echo "collector reported failures"
             publish || echo "publish failed"
             echo "::endgroup::"

@@ -229,41 +229,11 @@ def fetch_metars(icaos: list[str], now: datetime) -> dict[str, dict]:
     return out
 
 
-CANADA_FILE = "canada.json"       # uploaded to the data branch from the owner's PC every 15 min
-CANADA_FILE_STALE = timedelta(minutes=40)   # older than this: the PC upload has stopped
-CANADA_ITEM_STALE = timedelta(minutes=75)   # an ATIS older than this: also try the fallback
-FALLBACK_EVERY = timedelta(minutes=30)      # at most this often per airport
-
-
-def src_navcanada(icao: str, now: datetime) -> tuple[list[dict], str, bool]:
-    """Canadian ATIS text from NAV CANADA NC-AeroView, collected on the owner's PC.
-
-    Returns the items, the source page and whether they are fresh enough to use alone.
-    """
-    url = "https://spaces.navcanada.ca/workspace/aeroview"
-    try:
-        doc = json.loads((DATA / CANADA_FILE).read_text())
-    except (FileNotFoundError, json.JSONDecodeError):
-        return [], url, False
-    updated = _issued({"issued": doc.get("updated")})
-    ap = (doc.get("airports") or {}).get(icao)
-    if not ap or not ap.get("text"):
-        return [], url, False
-    recv = _issued({"issued": ap.get("lastUpdated")})
-    ref = min(recv, now) if recv else now
-    item = record(kind_of(ap["text"]), ap["text"], ref, received=iso(recv), sourceName=SOURCE_NAMES["navcanada"])
-    issued = _issued(item)
-    fresh = bool(updated and now - updated <= CANADA_FILE_STALE
-                 and issued and now - issued <= CANADA_ITEM_STALE)
-    return [item], url, fresh
-
-
 SOURCES = {"faa": src_faa, "atisguru": src_atisguru, "hkcad": src_hkcad}
 SOURCE_NAMES = {
     "faa": "FAA D-ATIS (datis.clowd.io)",
     "atisguru": "ACARS 수집 D-ATIS (atis.guru)",
     "hkcad": "홍콩 민항처 공식 ATIS",
-    "navcanada": "NAV CANADA NC-AeroView",
 }
 
 
@@ -310,7 +280,7 @@ def tidy(icao: str, items: list[dict], prev_items: list[dict], combined: bool, n
     for h in hist[-40:]:
         seen = _issued({"issued": h.get("firstSeen")})
         if seen and now - seen <= timedelta(hours=6):
-            candidates += norm([{k: h[k] for k in ("type", "letter", "issued", "text", "sourceName") if h.get(k)}])
+            candidates += norm([{k: h[k] for k in ("type", "letter", "issued", "text") if k in h}])
     fresh_types = {a["type"] for a in norm(items)}
     best: dict[str, dict] = {}
     for a in candidates:
@@ -336,7 +306,7 @@ def update_history(icao: str, items: list[dict], now: datetime) -> None:
     for a in items:
         if (a["type"], a["text"]) not in seen:
             hist.append({"type": a["type"], "letter": a.get("letter"), "issued": a.get("issued"),
-                         "text": a["text"], "firstSeen": iso(now), "sourceName": a.get("sourceName")})
+                         "text": a["text"], "firstSeen": iso(now)})
             added = True
     if added:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -462,28 +432,7 @@ def main() -> int:
         last_host = source
         attempted += 1
         try:
-            if source == "navcanada":
-                raw_items, url, fresh = src_navcanada(icao, now)
-                fb = cfg.get("fallback")
-                last_fb = checked.get(icao + "#fallback")
-                fb_due = not last_fb or now - datetime.strptime(last_fb, "%Y-%m-%dT%H:%M:%SZ").replace(
-                    tzinfo=timezone.utc) >= FALLBACK_EVERY - DUE_SLACK
-                if fb and not fresh and fb_due:
-                    try:
-                        if last_host == "atisguru":
-                            time.sleep(2)
-                        extra, _ = SOURCES[fb](icao, now)
-                        for a in extra:
-                            a["sourceName"] = SOURCE_NAMES[fb]
-                        raw_items += extra
-                        checked[icao + "#fallback"] = iso(now)
-                        last_host = fb
-                    except Exception as e:
-                        print(f"[{icao}] fallback {fb} failed: {e}", file=sys.stderr)
-                if not raw_items and (prev or {}).get("atis"):
-                    raise RuntimeError("no NAV CANADA data and no fallback this round")
-            else:
-                raw_items, url = SOURCES[source](icao, now)
+            raw_items, url = SOURCES[source](icao, now)
             items = tidy(icao, raw_items, (prev or {}).get("atis", []), bool(cfg.get("combined")), now)
             entry.update({"sourceUrl": url, "checkedAt": iso(now), "atis": items})
             checked[icao] = iso(now)

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T17:39:16Z",
+ "generatedAt": "2026-12-09T17:50:11Z",
  "disclaimer": "비공식 정보입니다. 운항에는 공식 ATIS(주파수·ACARS)로 확인하세요.",
  "airports": {
   "RKSI": {
@@ -18,15 +18,15 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKSI",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
      "letter": "X",
      "issued": "2026-12-09T17:30:00Z",
      "text": "RKSI ARR ATIS X\n1730Z\nEXP ILS APCH RWY 16R\nWIND 090/10KT VRB BTN 050/ AND 110/\nVIS 10KM OR MORE\nFBL RA\nCLD FEW 1000FT OVC 3000FT\nT 5\nDP 4\nQNH 1022\nRWY 15R UNUSABLE DUE TO WORK IN PROGRESS\nRWY 15L UNUSABLE DUE TO WORK IN PROGRESS\nEXP REBIT 2H OLMEN 2H GUKDO 2H KARBU 2H ARRIVAL\nGPS SIGNAL UNRELIABLE DUE TO GPS INTERFERENCE IN SEOUL APCH AREA",
-     "received": "2026-12-09T17:33:00Z",
-     "requestedBy": "HL8045"
+     "received": "2026-12-09T17:43:00Z",
+     "requestedBy": "OZ734 (HL8293)"
     },
     {
      "type": "DEP",
@@ -58,15 +58,15 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKSS",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
-     "letter": "P",
-     "issued": "2026-12-09T13:00:00Z",
-     "text": "RKSS ARR ATIS P\n1300Z EXP ILS RWY14R APP\nDEP RWY14L\nSEOUL APP FREQ WILL BE 119.1\nSEOUL DEP FREQ WILL BE 125.15\nRWY14R TOUCHDOWN WND 090 AT 12 KTS\nVIS 10KM\nCLD\nBKN 3 THOUSAND FT\nOVC 7 THOUSAND FT\nTP 07 CELSIUS\nDP 03\nQNH 1023 HPA 3022 INCHES\nNSC\nTREND WEATHER\nNOSIG\nGPS SIGNALS ARE UNRELIABLE OR LOST INTERMITTENTLY IN INCHEON F I R\nADVISE ON INITIAL CONTACT YOU HAVE INFO P",
-     "received": "2026-12-09T13:05:00Z",
-     "requestedBy": "KAL203 (HL7627)"
+     "letter": "W",
+     "issued": "2026-12-09T17:00:00Z",
+     "text": "RKSS ARR ATIS W\n1700Z EXP ILS RWY14R APP\nDEP RWY14L\nSEOUL APP FREQ WILL BE 119.1\nSEOUL DEP FREQ WILL BE 125.15\nRWY14R TOUCHDOWN WND 080 AT 6 KTS\nVARIABLE BTWN 050 AND 110\nVIS 10KM\nWITH FBL RA\nCLD\nSCT 1 THOUSAND FT\nBKN 3 THOUSAND FT\nOVC 7 THOUSAND FT\nTP 05 CELSIUS\nDP 05\nQNH 1023 HPA 3021 INCHES\nNSC\nTREND WEATHER\nNOSIG\nGPS SIGNALS ARE UNRELIABLE OR LOST INTERMITTENTLY IN INCHEON F I R\nADVISE ON INITIAL CONTACT YOU HAVE INFO W",
+     "received": "2026-12-09T17:44:00Z",
+     "requestedBy": "OZ734 (HL8293)"
     },
     {
      "type": "DEP",
@@ -98,7 +98,7 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKPC",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
@@ -138,7 +138,7 @@
    ],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RKPK",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
@@ -298,7 +298,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RJAA",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
@@ -333,7 +333,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/RJTT",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
@@ -388,8 +388,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RJBB 091700Z AUTO 05012KT 9999 FEW025 SCT029 OVC080 13/08 Q1018 NOSIG",
-    "time": "2026-12-09T17:00:00Z"
+    "raw": "METAR RJBB 091730Z AUTO 06012KT 9999 FEW023 BKN080 BKN130 13/08 Q1018 NOSIG",
+    "time": "2026-12-09T17:30:00Z"
    }
   },
   "RJCC": {
@@ -423,8 +423,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RJCC 091700Z 31005KT 9999 -SHSN FEW008 SCT030 BKN050 M05/M07 Q1025",
-    "time": "2026-12-09T17:00:00Z"
+    "raw": "METAR RJCC 091730Z 29006KT 9999 -SHSN FEW008 SCT025 BKN040 M05/M07 Q1026",
+    "time": "2026-12-09T17:30:00Z"
    }
   },
   "RJFF": {
@@ -458,8 +458,8 @@
     }
    ],
    "metar": {
-    "raw": "METAR RJFF 091700Z AUTO 00000KT 9999 OVC027 14/12 Q1017 NOSIG",
-    "time": "2026-12-09T17:00:00Z"
+    "raw": "METAR RJFF 091730Z AUTO 10001KT 9999 OVC026 14/12 Q1016 NOSIG",
+    "time": "2026-12-09T17:30:00Z"
    }
   },
   "RJGG": {
@@ -578,7 +578,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.cad.gov.hk/ATIS/ATISweb/atis.php",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
@@ -1301,7 +1301,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KLAX",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1326,7 +1326,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KSFO",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1351,7 +1351,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KJFK",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1376,7 +1376,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KEWR",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1401,7 +1401,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KORD",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1426,7 +1426,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KSEA",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1451,7 +1451,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KATL",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
@@ -1482,7 +1482,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KIAD",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1507,7 +1507,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KDFW",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ARR",
@@ -1538,7 +1538,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KIAH",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1563,7 +1563,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KLAS",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1588,7 +1588,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KBOS",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1613,7 +1613,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/KONT",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1638,7 +1638,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/PANC",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1663,7 +1663,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://datis.clowd.io/api/PHNL",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
@@ -1688,15 +1688,15 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/CYVR",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",
      "letter": "T",
      "issued": "2026-12-09T17:09:00Z",
      "text": "CYVR ARR ATIS T\n1709Z 03010KT 6SM -RA BR\nCIG BKN009 OVC013 07/07\nA3018 APCH RNAV Z OR Y\nOR ILS RWYS 08L AND 08R,\nSIMUL PRLL RWY OPS IN\nUSE AND INFORM ARRL OF\nREQ APCH ON INITIAL CTC.\nLDG RWY 08L PRI AND 08R\nSRY DEP RWY 08R. RSC 08L\n5/5/5 100 PCT WET, 100\nPCT WET, 100 PCT WET.\nVALID DEC 09 1648 - DEC\n10 0048. RSC 08R 5/5/5\n100 PCT WET, 100 PCT\nWET, 100 PCT WET. VALID\nDEC 09 1635 - DEC 10\n0035. INFORM CYVR ATC\nINFO T",
-     "received": "2026-12-09T17:36:00Z",
-     "requestedBy": "WR3322 (C-GEEN)"
+     "received": "2026-12-09T17:38:00Z",
+     "requestedBy": "ZD1 (CFSDO)"
     }
    ],
    "metar": {
@@ -1715,7 +1715,7 @@
    "phone": [],
    "links": [],
    "sourceUrl": "https://atis.guru/atis/CYYZ",
-   "checkedAt": "2026-12-09T17:39:16Z",
+   "checkedAt": "2026-12-09T17:50:11Z",
    "atis": [
     {
      "type": "ATIS",

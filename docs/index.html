@@ -107,6 +107,13 @@ dl.kv dd.big{font-size:16px;font-weight:600}
 .metar .mhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .metar .mhead b{font-family:var(--f-display);font-size:15px;letter-spacing:.1em;color:var(--ink)}
 .metar pre{margin:0;font-family:var(--f-mono);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.taf{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:-8px 0 16px}
+.taf summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);cursor:pointer;list-style:none}
+.taf summary::-webkit-details-marker{display:none}
+.taf summary b{font-family:var(--f-display);font-size:15px;letter-spacing:.1em;color:var(--ink)}
+.taf summary .more{margin-left:auto}
+.taf[open] summary .more{display:none}
+.taf pre{margin:8px 0 0;font-family:var(--f-mono);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .leg-note{font-size:13px;color:var(--warn);margin:0 0 8px}
 .lookup{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--mono-bg)}
 .lookup h3{margin:0;font-family:var(--f-display);font-weight:600;font-size:17px;letter-spacing:.06em}
@@ -345,6 +352,15 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
     }
     return html;
   }
+  // TAF: one line per change group (FM, BECMG, TEMPO, PROB), folded unless open is asked.
+  function tafBlock(apt, open){
+    const t = apt.taf;
+    if (!t || !t.raw) return "";
+    const z = s => s ? s.slice(8,10) + s.slice(11,13) + "Z" : "?";
+    const expired = t.validTo && Date.parse(t.validTo) < Date.now();
+    const text = t.raw.replace(/\s+(?=(FM\d{6}|BECMG|TEMPO|PROB\d{2}|RMK)\b)/g, "\n  ").replace(/(PROB\d{2})\n  (TEMPO)/g, "$1 $2");
+    return `<details class="taf"${open ? " open" : ""}><summary><b>TAF</b><span>발행 ${fmtTimes(t.issued)}</span><span>유효 ${z(t.validFrom)}–${z(t.validTo)}</span>${expired ? `<span class="pill old" style="margin:0">유효기간 지남</span>` : ""}<span class="more">펼치기 ▾</span></summary><pre>${esc(text)}</pre></details>`;
+  }
   function metarBlock(apt){
     if (!apt.metar) return "";
     const m = ageMin(apt.metar.time);
@@ -492,7 +508,7 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
     if (apt.error) note += `<p class="notice err">최근 수집에 실패해 이전 자료를 보여줍니다 (${esc(fmtAge(ageMin(apt.errorAt)))}).</p>`;
     if (!(apt.atis || []).length) note += `<p class="notice">${esc(apt.note || "아직 받은 ATIS가 없습니다.")}</p>`;
     $("view").innerHTML = `<div class="tools"><button class="btn primary" id="reload">새로고침</button>${phones}</div>${note}
-      ${metarBlock(apt)}
+      ${metarBlock(apt)}${tafBlock(apt, false)}
       <div class="grid">${airportCards(apt, current)}</div>
       <section class="hist" id="hist" hidden><h2>최근 받은 ATIS</h2><div class="hist-list" id="hist-list"></div></section>`;
     $("reload").addEventListener("click", () => fetchData(true));
@@ -552,7 +568,7 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
       const apt = data.airports[id];
       const pick = pickFor(apt, want, id);
       return `<section class="leg"><h2><span class="role">${role}</span>${esc(apt.name || "")} ${id} <a href="#${id}">공항 화면 →</a></h2>
-        ${pick.note ? `<p class="leg-note">${esc(pick.note)}</p>` : ""}${metarBlock(apt)}<div class="grid">${pick.html}</div></section>`;
+        ${pick.note ? `<p class="leg-note">${esc(pick.note)}</p>` : ""}${metarBlock(apt)}${tafBlock(apt, want === "ARR")}<div class="grid">${pick.html}</div></section>`;
     }).join("");
     $("view").innerHTML = `<form class="flight" id="flight-form" autocomplete="off">
         <label>출발<input class="code" id="f-dep" value="${esc(fl.dep)}" placeholder="RKSI" autocapitalize="characters"></label>

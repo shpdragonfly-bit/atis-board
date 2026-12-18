@@ -10,6 +10,7 @@
 
 1. GitHub Actions 실행 하나가 약 50분 동안 10분마다 `scripts/collect.py`를 돌리고, 끝나면 다음 실행을 스스로 시작합니다. (GitHub 예약 실행은 작은 저장소에서 자주 늦거나 건너뛰어서, 30분 예약은 끊겼을 때 다시 시작하는 용도로만 씁니다.)
    공항마다 `tier`에 따라 읽는 주기가 다릅니다: 1 = 10분, 2 = 30분, 3 = 60분. 미국 공항(FAA)은 한 번의 호출로 모두 받습니다.
+   ATIS가 1시간 간격 같은 긴 주기로 나오는 atis.guru 공항(김포·제주 등)은, 기록에서 배운 발행 간격으로 다음 ATIS가 나올 때(10분 전부터)까지 읽기를 건너뜁니다. 예정 외 ATIS(활주로 변경 등)를 놓치지 않도록 30분에 한 번은 꼭 확인합니다.
 2. 결과를 **`data` 브랜치**의 `atis.json`과 공항별 기록 `history/{ICAO}.json`에 저장하고, 내용이 바뀌었을 때만 커밋합니다. (main에 커밋하면 Pages가 매번 다시 배포되므로 분리했습니다.)
 3. GitHub Pages(`docs/`)의 웹앱이 그 JSON을 읽어 보여줍니다.
 
@@ -17,10 +18,10 @@
 
 | 소스 | 공항 | 비고 |
 |---|---|---|
-| [atis.guru](https://atis.guru/) | 국내·일본·중국·동남아·유럽·대양주·캐나다 55곳 | ACARS로 수집된 D-ATIS. 항공기가 요청했을 때만 갱신되어 수 시간~수일 지난 정보일 수 있음 |
+| [atis.guru](https://atis.guru/) | 국내·일본·중국·동남아·유럽·대양주·캐나다 51곳 | ACARS로 수집된 D-ATIS. 항공기가 요청했을 때만 갱신되어 수 시간~수일 지난 정보일 수 있음 |
 | [홍콩 민항처 ATIS](https://atis.cad.gov.hk/ATIS/ATISweb/atis.php) | VHHH | 공식 공개 페이지 |
 | [FAA D-ATIS (datis.clowd.io)](https://datis.clowd.io/) | 미국 15곳 | 공식 FAA D-ATIS |
-| [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) | 전 공항 METAR | 매 실행마다 25곳씩 묶어 조회 |
+| [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) | 전 공항 METAR·TAF | METAR는 매 회차, TAF는 30분마다 25곳씩 묶어 조회 |
 
 전체 목록은 `airports.json`에 있습니다.
 
@@ -41,7 +42,7 @@
 - 원문 우선 표시, 해석은 "해석 보기"로 펼침
 - 도착·출발이 따로 나오는 공항은 두 칸(없는 쪽은 빈 카드), 하나로 나오는 공항은 "통합 ATIS (도착·출발 공용)" 한 칸
 - 90분 넘은 ATIS에는 경고와 전화 ATIS 버튼, 반대쪽 ATIS가 최신이면 그 기준 활주로를 "참고(추정)"로 표시
-- 공항마다 최신 METAR 원문
+- 공항마다 최신 METAR 원문과 TAF(변화 구간별 줄바꿈, 발행·유효 시각 표시). 공항 화면에서는 접혀 있고, "오늘 비행"의 목적지·교체 공항에서는 펼쳐져 있음
 - 즐겨찾기(☆) 공항이 위쪽 버튼으로 표시, "공항 ▾"에서 검색·지역별 전체 목록
 - "오늘 비행": 출발 공항은 출발 ATIS, 목적지·교체는 도착 ATIS를 한 화면에
 - 직접 조회: "공항 ▾" 검색칸에 ICAO 4자리를 넣으면 공식·원본 페이지(NAV CANADA, 홍콩 민항처, atis.guru, NOAA METAR)를 브라우저로 엽니다. 목록에 없는 공항도 됩니다. 앱은 주소만 연결하고 내용은 가져오지 않습니다.

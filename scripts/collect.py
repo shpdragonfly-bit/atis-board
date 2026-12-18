@@ -41,6 +41,14 @@ REFRESH_EVEN_IF_SAME_MIN = 60  # rewrite unchanged data at most this often
 STATE = ROOT / ".state" / "checked.json"  # last check per airport; kept in the Actions cache
 TIER_MINUTES = {1: 10, 2: 30, 3: 60}      # how often each tier is fetched
 DUE_SLACK = timedelta(minutes=3)           # runs start a little irregularly
+# Adaptive skip: an airport whose ATIS is issued on a long cycle (hourly at Korean
+# domestic airports, for example) is not fetched again until its next ATIS is due,
+# as learned from the gaps between ATIS letters in its history. At least one check
+# every BACKSTOP stays, to catch an unscheduled ATIS (runway change, special).
+ADAPT_MIN_CYCLE = 45                       # minutes; shorter cycles are fetched by tier only
+ADAPT_EARLY = timedelta(minutes=10)        # start checking this long before the next ATIS is due
+ADAPT_BACKSTOP = timedelta(minutes=30)
+TAF_EVERY = timedelta(minutes=30)          # TAFs change every 6 hours or on amendment
 USER_AGENT = "atis-board/1.0 (personal, low-frequency; +https://github.com/shpdragonfly-bit/atis-board)"
 
 
@@ -190,6 +198,45 @@ def src_hkcad(icao: str, now: datetime) -> tuple[list[dict], str]:
 METAR_URL = "https://aviationweather.gov/api/data/metar?format=json&ids="
 
 
+def _awc_time(v) -> datetime | None:
+    if isinstance(v, (int, float)):
+        return datetime.fromtimestamp(v, timezone.utc)
+    if isinstance(v, str) and v:
+        try:
+            t = datetime.fromisoformat(v.replace("Z", "+00:00").replace(" ", "T"))
+            return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+        except ValueError:
+            return None
+    return None
+
+
+TAF_URL = "https://aviationweather.gov/api/data/taf?format=json&ids="
+
+
+def fetch_tafs(icaos: list[str]) -> dict[str, dict]:
+    """Latest TAF per airport from the NOAA Aviation Weather Center, in batches."""
+    out: dict[str, dict] = {}
+    for i in range(0, len(icaos), 25):
+        batch = icaos[i:i + 25]
+        try:
+            rows = json.loads(get(TAF_URL + ",".join(batch), timeout=30) or "[]")
+        except Exception as e:
+            print(f"TAF batch {batch[0]}..: {e}", file=sys.stderr)
+            continue
+        for r in rows if isinstance(rows, list) else []:
+            icao = str(r.get("icaoId") or "").upper()
+            raw = " ".join(str(r.get("rawTAF") or "").split())
+            if not icao or not raw:
+                continue
+            t = _awc_time(r.get("issueTime"))
+            prev = out.get(icao)
+            if prev is None or (t and (prev["issued"] or "") < iso(t)):
+                out[icao] = {"raw": raw, "issued": iso(t),
+                             "validFrom": iso(_awc_time(r.get("validTimeFrom"))),
+                             "validTo": iso(_awc_time(r.get("validTimeTo")))}
+    return out
+
+
 def fetch_metars(icaos: list[str], now: datetime) -> dict[str, dict]:
     """Latest METAR per airport from the NOAA Aviation Weather Center, in batches."""
     out: dict[str, dict] = {}
@@ -240,7 +287,8 @@ SOURCE_NAMES = {
 # ---------------------------------------------------------------- main
 
 def content_hash(airports: dict) -> str:
-    slim = {k: [[(a["type"], a["text"]) for a in v.get("atis", [])], (v.get("metar") or {}).get("raw")]
+    slim = {k: [[(a["type"], a["text"]) for a in v.get("atis", [])], (v.get("metar") or {}).get("raw"),
+                (v.get("taf") or {}).get("raw")]
             for k, v in airports.items()}
     return hashlib.sha256(json.dumps(slim, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -293,6 +341,41 @@ def tidy(icao: str, items: list[dict], prev_items: list[dict], combined: bool, n
             best[t] = a
     order = {"ARR": 0, "DEP": 1, "ATIS": 2}
     return sorted(best.values(), key=lambda a: order.get(a["type"], 3))
+
+
+def atis_cycle(icao: str) -> float | None:
+    """Typical minutes between ATIS issues, from the letter steps in the history."""
+    try:
+        hist = json.loads((HISTORY / f"{icao}.json").read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+    per = []
+    for t in {h.get("type") for h in hist}:
+        es = sorted((h for h in hist if h.get("type") == t and h.get("letter") and _issued(h)),
+                    key=lambda h: h["issued"])
+        for x, y in zip(es, es[1:]):
+            steps = (ord(y["letter"][0]) - ord(x["letter"][0])) % 26
+            mins = (_issued(y) - _issued(x)).total_seconds() / 60
+            if 0 < steps <= 6 and 0 < mins < 600:
+                per.append(mins / steps)
+    if len(per) < 10:
+        return None
+    per.sort()
+    return per[len(per) // 2]
+
+
+def next_atis_not_due(icao: str, prev: dict | None, last: datetime, now: datetime) -> bool:
+    """True when no new ATIS can be expected yet, so this fetch can be skipped."""
+    if not prev or not prev.get("atis") or now - last >= ADAPT_BACKSTOP:
+        return False
+    cycle = atis_cycle(icao)
+    if not cycle or cycle < ADAPT_MIN_CYCLE:
+        return False
+    # a type the source has not refreshed for hours (a departure ATIS nobody requests) is ignored
+    live = [_issued(a) for a in prev["atis"] if _issued(a) and now - _issued(a) < timedelta(hours=6)]
+    if not live:
+        return False
+    return all(now < issued + timedelta(minutes=cycle) - ADAPT_EARLY for issued in live)
 
 
 def update_history(icao: str, items: list[dict], now: datetime) -> None:
@@ -419,11 +502,14 @@ def main() -> int:
                  "phone": cfg.get("phone", []), "links": cfg.get("links", [])}
         prev = old.get("airports", {}).get(icao)
         last = checked.get(icao) or (prev or {}).get("checkedAt")
-        due = force or prev is None or not last or \
-            now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) \
-            >= timedelta(minutes=TIER_MINUTES.get(tier, 60)) - DUE_SLACK
+        last_t = datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if last else None
+        due = force or prev is None or not last_t or \
+            now - last_t >= timedelta(minutes=TIER_MINUTES.get(tier, 60)) - DUE_SLACK
+        if due and not force and last_t and source == "atisguru" and next_atis_not_due(icao, prev, last_t, now):
+            due = False
+            print(f"[{icao}] next ATIS not due yet, skipped")
         if not due:
-            keep = {k: prev[k] for k in ("sourceUrl", "checkedAt", "atis", "note", "error", "errorAt", "metar") if k in prev}
+            keep = {k: prev[k] for k in ("sourceUrl", "checkedAt", "atis", "note", "error", "errorAt", "metar", "taf") if k in prev}
             entry.update(keep)
             airports[icao] = entry
             continue
@@ -456,6 +542,20 @@ def main() -> int:
         elif (old.get("airports", {}).get(icao) or {}).get("metar"):
             entry["metar"] = old["airports"][icao]["metar"]
     print(f"METAR for {len(metars)} airports")
+    last_taf = checked.get("#taf")
+    taf_due = force or not last_taf or now - datetime.strptime(last_taf, "%Y-%m-%dT%H:%M:%SZ").replace(
+        tzinfo=timezone.utc) >= TAF_EVERY - DUE_SLACK
+    tafs = fetch_tafs([c["icao"] for c in airports_cfg]) if taf_due else {}
+    if tafs:
+        checked["#taf"] = iso(now)
+    for icao, entry in airports.items():
+        old_taf = (old.get("airports", {}).get(icao) or {}).get("taf")
+        if icao in tafs:
+            entry["taf"] = tafs[icao]
+        elif old_taf and (not old_taf.get("validTo") or old_taf["validTo"] > iso(now)):
+            entry["taf"] = old_taf  # keep until it expires
+    if taf_due:
+        print(f"TAF for {len(tafs)} airports")
     settings = alert_settings(now)
     print(f"alerts sent: {send_alerts(airports, old.get('airports', {}), now, settings)}"
           + ("" if settings["enabled"] else " (NTFY_TOPIC secret not set)"))
@@ -491,7 +591,7 @@ def main() -> int:
     if before != saved:  # only rewrite (and commit) when the choice changes
         NOTIFY_LIVE.write_text(json.dumps(saved, ensure_ascii=False, indent=1) + "\n")
     STATUS.write_text(json.dumps({"lastRun": iso(now), "fetched": attempted, "failures": failures,
-                                  "metar": len(metars)}) + "\n")
+                                  "metar": len(metars), "taf": len(tafs) if taf_due else None}) + "\n")
     return 0 if attempted == 0 or failures < attempted else 1
 
 

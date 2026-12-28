@@ -107,6 +107,7 @@ dl.kv dd.big{font-size:16px;font-weight:600}
 .metar .mhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .metar .mhead b{font-family:var(--f-display);font-size:15px;letter-spacing:.1em;color:var(--ink)}
 .metar pre{margin:0;font-family:var(--f-mono);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.leg-extra{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
 .taf{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:-8px 0 16px}
 .taf summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);cursor:pointer;list-style:none}
 .taf summary::-webkit-details-marker{display:none}
@@ -217,7 +218,7 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
 (function(){
   const REPO = "shpdragonfly-bit/atis-board";
   const RAW = "https://raw.githubusercontent.com/" + REPO + "/data/";  // data lives on the "data" branch
-  const K = {airport:"atisboard.airport", favs:"atisboard.favs", flight:"atisboard.flight", tab:"atisboard.tab", cache:"atisboard.cache", topic:"atisboard.ntfy", pend:"atisboard.alertPending"};
+  const K = {airport:"atisboard.airport", favs:"atisboard.favs", flight:"atisboard.flight", tab:"atisboard.tab", cache:"atisboard.cache", topic:"atisboard.ntfy", pend:"atisboard.alertPending", flightReq:"atisboard.flightReq"};
   const DEFAULT_FAVS = ["RKSI","RKSS","RKPC","RJAA","VHHH","KLAX"];
   const REGIONS = [["FAV","즐겨찾기"],["ALL","전체"],["KR","국내"],["JP","일본"],["CN","중국·대만·홍콩"],["SEA","동남아·인도"],["AM","미주"],["EU","유럽·중동"],["OC","대양주"]];
 
@@ -547,6 +548,30 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
   }
 
   // ---------- flight view ----------
+  // Airports outside the list: every US D-ATIS airport, plus the airports of the flight the
+  // app sent to the collector (data/extra.json, loaded only for this view).
+  let extra = null, extraLoading = false;
+  async function loadExtra(){
+    if (extraLoading) return;
+    extraLoading = true;
+    try {
+      const r = await fetch(RAW + "extra.json?t=" + Date.now(), {cache:"no-cache"});
+      extra = r.ok ? ((await r.json()).airports || {}) : {};
+    } catch(e){ extra = extra || {}; }
+    extraLoading = false;
+    if (view === "flight") render();
+  }
+  // Ask the collector to collect the flight's airports that are not in the list (36 hours).
+  async function publishFlight(codes){
+    const topic = load(K.topic, "");
+    if (!topic || !codes.length) return;
+    const ts = Math.floor(Date.now() / 1000);
+    try {
+      const r = await fetch(NTFY, {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({topic: topic + "-settings", title: "ATIS Board 비행 공항", message: JSON.stringify({kind:"flight", codes, ts})})});
+      if (r.ok) save(K.flightReq, {codes, ts});
+    } catch(e){}
+  }
   // What to show for a leg: the wanted ATIS, or the combined one if it is newer,
   // or the opposite ATIS with a note when nothing else exists.
   function pickFor(apt, want, icao){
@@ -562,8 +587,25 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
     $("sub").textContent = "출발 공항은 출발 ATIS, 목적지·교체 공항은 도착 ATIS를 모아 보여줍니다. 입력한 값은 이 기기에 저장됩니다.";
     const legs = [["출발", fl.dep, "DEP"], ["목적지", fl.dest, "ARR"]]
       .concat(String(fl.altn || "").split(/[\s,\/]+/).filter(Boolean).map(c => ["교체", c, "ARR"]));
+    const req = load(K.flightReq, null);
+    const requested = c => !!(req && req.codes.includes(c) && Date.now() / 1000 - req.ts < 36 * 3600);
+    let needExtra = false;
     const body = legs.filter(l => l[1]).map(([role, code, want]) => {
-      const id = resolve(code);
+      const id = resolve(code), C = code.toUpperCase();
+      const ex = !id && extra && extra[C];
+      if (!id && /^[A-Z]{4}$/.test(C) && extra === null) needExtra = true;
+      if (ex && (ex.atis || []).length){
+        const pick = pickFor(ex, want, C);
+        const how = ex.source === "faa" ? "목록 외 공항 · FAA D-ATIS 자동 수집" : "목록 외 공항 · 이번 비행용으로 36시간 수집";
+        return `<section class="leg"><h2><span class="role">${role}</span>${C} <small class="leg-extra">${how}</small></h2>
+          ${pick.note ? `<p class="leg-note">${esc(pick.note)}</p>` : ""}${metarBlock(ex)}${tafBlock(ex, want === "ARR")}<div class="grid">${pick.html}</div></section>`;
+      }
+      if (!id && /^[A-Z]{4}$/.test(C)){
+        const msg = ex ? "이 공항은 지금 제공되는 ATIS 문자가 없습니다."
+          : requested(C) ? "자동 수집을 요청했습니다. 다음 수집(약 10분) 뒤 새로고침하면 ATIS가 보입니다."
+          : load(K.topic, "") ? "" : "목록에 없는 공항입니다. 🔔 화면에서 알림 채널을 설정하면, 보기를 누를 때 이런 공항도 자동으로 수집합니다.";
+        return `<section class="leg"><h2><span class="role">${role}</span>${C}</h2>${msg ? `<p class="leg-note">${msg}</p>` : ""}${ex ? metarBlock(ex) + tafBlock(ex, want === "ARR") : ""}<div class="card" style="padding:0;overflow:hidden">${lookupPanel(C, false)}</div></section>`;
+      }
       if (!id) return `<section class="leg"><h2><span class="role">${role}</span>${esc(code.toUpperCase())}</h2>${/^[A-Z]{4}$/.test(code.toUpperCase()) ? `<div class="card" style="padding:0;overflow:hidden">${lookupPanel(code.toUpperCase(), false)}</div>` : `<p class="notice">목록에 없는 공항입니다. ICAO 4자리 코드로 입력하면 공식 페이지로 직접 조회할 수 있습니다.</p>`}</section>`;
       const apt = data.airports[id];
       const pick = pickFor(apt, want, id);
@@ -576,11 +618,17 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
         <label>교체 (여러 개 가능)<input class="code" id="f-altn" value="${esc(fl.altn)}" placeholder="KONT KSFO" autocapitalize="characters"></label>
         <button class="btn primary go" type="submit">보기</button>
       </form>${body || `<p class="empty">출발·목적지 공항을 입력하세요. ICAO, IATA 코드나 한글 이름(예: 인천)을 쓸 수 있습니다.</p>`}`;
-    $("flight-form").addEventListener("submit", e => {
+    $("flight-form").addEventListener("submit", async e => {
       e.preventDefault();
-      save(K.flight, {dep:$("f-dep").value.trim().toUpperCase(), dest:$("f-dest").value.trim().toUpperCase(), altn:$("f-altn").value.trim().toUpperCase()});
+      const nf = {dep:$("f-dep").value.trim().toUpperCase(), dest:$("f-dest").value.trim().toUpperCase(), altn:$("f-altn").value.trim().toUpperCase()};
+      save(K.flight, nf);
+      const codes = [nf.dep, nf.dest].concat(nf.altn.split(/[\s,\/]+/))
+        .filter(c => /^[A-Z]{4}$/.test(c) && !resolve(c) && !(extra && extra[c] && extra[c].source === "faa"));
+      await publishFlight([...new Set(codes)]);
+      extra = null;  // reload the latest
       render();
     });
+    if (needExtra) loadExtra();
   }
 
   // ---------- picker ----------

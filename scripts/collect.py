@@ -36,6 +36,11 @@ NOTIFY_LIVE = DATA / "notify.json"  # the choice in force; the app shows it and 
 NTFY_SERVER = os.environ.get("NTFY_SERVER") or "https://ntfy.sh"
 WEBAPP_URL = "https://shpdragonfly-bit.github.io/atis-board/"
 HISTORY = DATA / "history"
+EXTRA = DATA / "extra.json"    # airports outside airports.json, for the flight view
+FLIGHT = DATA / "flight.json"  # the airports of the pilot's flight, sent from the app via ntfy
+FLIGHT_KEEP = timedelta(hours=36)
+FLIGHT_MAX = 8
+FLIGHT_EVERY = timedelta(minutes=30)
 HISTORY_KEEP = 300          # entries kept per airport
 REFRESH_EVEN_IF_SAME_MIN = 60  # rewrite unchanged data at most this often
 STATE = ROOT / ".state" / "checked.json"  # last check per airport; kept in the Actions cache
@@ -140,6 +145,10 @@ def src_faa(icao: str, now: datetime) -> tuple[list[dict], str]:
     url = f"https://datis.clowd.io/api/{icao}"
     if items is None:  # not in the bulk list; ask for this one airport
         items = _faa_items(json.loads(get(url)))
+    return faa_records(items, now), url
+
+
+def faa_records(items: list[dict], now: datetime) -> list[dict]:
     out = []
     for item in items:
         text = item.get("datis") or ""
@@ -147,7 +156,7 @@ def src_faa(icao: str, now: datetime) -> tuple[list[dict], str]:
             continue
         kind = {"arr": "ARR", "dep": "DEP"}.get(str(item.get("type", "")).lower(), "ATIS")
         out.append(record(kind, text, now))
-    return out, url
+    return out
 
 
 _GURU_CARD = re.compile(
@@ -396,6 +405,110 @@ def update_history(icao: str, items: list[dict], now: datetime) -> None:
         path.write_text(json.dumps(hist[-HISTORY_KEEP:], ensure_ascii=False, indent=1) + "\n")
 
 
+_settings_msgs: list[dict] | None = None
+
+
+def settings_messages() -> list[dict]:
+    """Messages the app published to the ntfy topic "<NTFY_TOPIC>-settings" (read once per run)."""
+    global _settings_msgs
+    if _settings_msgs is not None:
+        return _settings_msgs
+    _settings_msgs = []
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if not topic:
+        return _settings_msgs
+    try:
+        for ln in get(f"{NTFY_SERVER}/{topic}-settings/json?poll=1&since=all", timeout=20).splitlines():
+            ev = json.loads(ln)
+            if ev.get("event") != "message":
+                continue
+            try:
+                body = json.loads(ev.get("message") or "{}")
+            except json.JSONDecodeError:
+                continue
+            if isinstance(body, dict):
+                body.setdefault("ts", ev.get("time") or 0)
+                _settings_msgs.append(body)
+    except Exception as e:
+        print(f"settings not read: {e}", file=sys.stderr)
+    return _settings_msgs
+
+
+def flight_codes(now: datetime) -> list[str]:
+    """Airports of the pilot's current flight (sent by the app's flight view), kept 36 hours."""
+    try:
+        cur = json.loads(FLIGHT.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        cur = {"codes": [], "ts": 0}
+    for body in settings_messages():
+        if body.get("kind") == "flight" and isinstance(body.get("codes"), list) \
+                and int(body.get("ts") or 0) > int(cur.get("ts") or 0):
+            codes = [str(c).upper() for c in body["codes"] if re.fullmatch(r"[A-Za-z]{4}", str(c))]
+            cur = {"codes": codes[:FLIGHT_MAX], "ts": int(body["ts"])}
+            print(f"flight airports from app: {cur['codes']}")
+            DATA.mkdir(exist_ok=True)
+            FLIGHT.write_text(json.dumps(cur) + "\n")
+    if now.timestamp() - int(cur.get("ts") or 0) > FLIGHT_KEEP.total_seconds():
+        return []
+    return cur.get("codes", [])
+
+
+def collect_extra(cfg_ids: set, checked: dict, now: datetime, metar_due: bool, taf_due: bool) -> None:
+    """data/extra.json: every US D-ATIS airport not in airports.json, plus the pilot's
+    flight airports (atis.guru, every 30 minutes, for 36 hours after the app sent them)."""
+    try:
+        old = json.loads(EXTRA.read_text()).get("airports", {})
+    except (FileNotFoundError, json.JSONDecodeError):
+        old = {}
+    out: dict = {}
+    if _faa_cache:
+        for icao, raw in _faa_cache.items():
+            if icao in cfg_ids or not re.fullmatch(r"[A-Z]{4}", icao):
+                continue
+            items = tidy(icao, faa_records(raw, now), (old.get(icao) or {}).get("atis", []), False, now)
+            out[icao] = {"source": "faa", "sourceName": SOURCE_NAMES["faa"], "checkedAt": iso(now), "atis": items}
+    else:  # FAA not read this round; keep what we had
+        out.update({k: v for k, v in old.items() if v.get("source") == "faa"})
+    for icao in flight_codes(now):
+        if icao in cfg_ids or icao in out:
+            continue
+        prev = old.get(icao) or {}
+        last = checked.get(icao + "#extra")
+        if last and now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) \
+                < FLIGHT_EVERY - DUE_SLACK:
+            out[icao] = prev
+            continue
+        time.sleep(2)
+        entry = {"source": "atisguru", "sourceName": SOURCE_NAMES["atisguru"], "flight": True}
+        try:
+            raw, url = src_atisguru(icao, now)
+            entry.update({"sourceUrl": url, "checkedAt": iso(now),
+                          "atis": tidy(icao, raw, prev.get("atis", []), False, now)})
+            if not entry["atis"]:
+                entry["note"] = "현재 제공되는 ATIS 문자가 없습니다."
+        except Exception as e:
+            entry.update({k: prev[k] for k in ("sourceUrl", "checkedAt", "atis") if k in prev})
+            entry["error"] = f"{type(e).__name__}: {e}"[:200]
+        checked[icao + "#extra"] = iso(now)
+        out[icao] = entry
+        print(f"[{icao}] flight airport: {len(entry.get('atis', []))} ATIS")
+    ids = sorted(out)
+    metars = fetch_metars(ids, now) if ids and metar_due else {}
+    tafs = fetch_tafs(ids) if ids and taf_due else {}
+    for icao in ids:
+        o = old.get(icao) or {}
+        for key, new in (("metar", metars), ("taf", tafs)):
+            if icao in new:
+                out[icao][key] = new[icao]
+            elif o.get(key) and out[icao] is not o:
+                out[icao][key] = o[key]
+    if content_hash(out) != content_hash(old) or not EXTRA.exists():
+        DATA.mkdir(exist_ok=True)
+        EXTRA.write_text(json.dumps({"generatedAt": iso(now), "airports": out}, ensure_ascii=False,
+                                    separators=(",", ":")) + "\n")
+    print(f"extra airports: {len(out)}")
+
+
 def alert_settings(now: datetime) -> dict:
     """The alert airports in force.
 
@@ -411,22 +524,14 @@ def alert_settings(now: datetime) -> dict:
         except (FileNotFoundError, json.JSONDecodeError):
             current = {"airports": {}, "updated": 0}
     topic = os.environ.get("NTFY_TOPIC", "").strip()
-    if topic:
-        try:
-            lines = get(f"{NTFY_SERVER}/{topic}-settings/json?poll=1&since=all", timeout=20).splitlines()
-            for ln in lines:
-                ev = json.loads(ln)
-                if ev.get("event") != "message":
-                    continue
-                body = json.loads(ev.get("message") or "{}")
-                ts = int(body.get("ts") or ev.get("time") or 0)
-                if ts > int(current.get("updated") or 0) and isinstance(body.get("airports"), dict):
-                    current = {"airports": {str(k).upper(): [str(t).upper() for t in v]
-                                            for k, v in body["airports"].items() if isinstance(v, list)},
-                               "updated": ts}
-                    print(f"alert settings updated from app: {sorted(current['airports'])}")
-        except Exception as e:
-            print(f"alert settings not read: {e}", file=sys.stderr)
+    for body in settings_messages():
+        ts = int(body.get("ts") or 0)
+        if body.get("kind", "alerts") == "alerts" and ts > int(current.get("updated") or 0) \
+                and isinstance(body.get("airports"), dict):
+            current = {"airports": {str(k).upper(): [str(t).upper() for t in v]
+                                    for k, v in body["airports"].items() if isinstance(v, list)},
+                       "updated": ts}
+            print(f"alert settings updated from app: {sorted(current['airports'])}")
     current["enabled"] = bool(topic)
     current["checkedAt"] = iso(now)
     return current
@@ -556,6 +661,10 @@ def main() -> int:
             entry["taf"] = old_taf  # keep until it expires
     if taf_due:
         print(f"TAF for {len(tafs)} airports")
+    try:
+        collect_extra({c["icao"] for c in airports_cfg}, checked, now, True, taf_due)
+    except Exception as e:
+        print(f"extra airports failed: {e}", file=sys.stderr)
     settings = alert_settings(now)
     print(f"alerts sent: {send_alerts(airports, old.get('airports', {}), now, settings)}"
           + ("" if settings["enabled"] else " (NTFY_TOPIC secret not set)"))

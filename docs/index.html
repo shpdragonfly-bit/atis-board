@@ -550,7 +550,13 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
   // ---------- flight view ----------
   // Airports outside the list: every US D-ATIS airport, plus the airports of the flight the
   // app sent to the collector (data/extra.json, loaded only for this view).
-  let extra = null, extraLoading = false;
+  let extra = null, extraLoading = false, names = null;
+  // Korean names for airports outside the list (docs/names.json, shipped with the app)
+  async function loadNames(){
+    try { const r = await fetch("names.json"); names = r.ok ? await r.json() : {}; } catch(e){ names = {}; }
+    if (view === "flight") render();
+  }
+  const extraName = c => (names && names[c]) || "";
   async function loadExtra(){
     if (extraLoading) return;
     extraLoading = true;
@@ -597,14 +603,14 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
       if (ex && (ex.atis || []).length){
         const pick = pickFor(ex, want, C);
         const how = ex.source === "faa" ? "목록 외 공항 · FAA D-ATIS 자동 수집" : "목록 외 공항 · 이번 비행용으로 36시간 수집";
-        return `<section class="leg"><h2><span class="role">${role}</span>${C} <small class="leg-extra">${how}</small></h2>
+        return `<section class="leg"><h2><span class="role">${role}</span>${esc(extraName(C))} ${C} <small class="leg-extra">${how}</small></h2>
           ${pick.note ? `<p class="leg-note">${esc(pick.note)}</p>` : ""}${metarBlock(ex)}${tafBlock(ex, want === "ARR")}<div class="grid">${pick.html}</div></section>`;
       }
       if (!id && /^[A-Z]{4}$/.test(C)){
         const msg = ex ? "이 공항은 지금 제공되는 ATIS 문자가 없습니다."
           : requested(C) ? "자동 수집을 요청했습니다. 다음 수집(약 10분) 뒤 새로고침하면 ATIS가 보입니다."
           : load(K.topic, "") ? "" : "목록에 없는 공항입니다. 🔔 화면에서 알림 채널을 설정하면, 보기를 누를 때 이런 공항도 자동으로 수집합니다.";
-        return `<section class="leg"><h2><span class="role">${role}</span>${C}</h2>${msg ? `<p class="leg-note">${msg}</p>` : ""}${ex ? metarBlock(ex) + tafBlock(ex, want === "ARR") : ""}<div class="card" style="padding:0;overflow:hidden">${lookupPanel(C, false)}</div></section>`;
+        return `<section class="leg"><h2><span class="role">${role}</span>${esc(extraName(C))} ${C}</h2>${msg ? `<p class="leg-note">${msg}</p>` : ""}${ex ? metarBlock(ex) + tafBlock(ex, want === "ARR") : ""}<div class="card" style="padding:0;overflow:hidden">${lookupPanel(C, false)}</div></section>`;
       }
       if (!id) return `<section class="leg"><h2><span class="role">${role}</span>${esc(code.toUpperCase())}</h2>${/^[A-Z]{4}$/.test(code.toUpperCase()) ? `<div class="card" style="padding:0;overflow:hidden">${lookupPanel(code.toUpperCase(), false)}</div>` : `<p class="notice">목록에 없는 공항입니다. ICAO 4자리 코드로 입력하면 공식 페이지로 직접 조회할 수 있습니다.</p>`}</section>`;
       const apt = data.airports[id];
@@ -629,6 +635,7 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
       render();
     });
     if (needExtra) loadExtra();
+    if (names === null){ names = {}; loadNames(); }
   }
 
   // ---------- picker ----------

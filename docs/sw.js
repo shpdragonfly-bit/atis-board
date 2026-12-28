@@ -1,8 +1,8 @@
 // ATIS Board service worker: lets the app open without a connection.
 // App files: network first, cached copy when offline (so updates still arrive).
 // Fonts: cache first. ATIS data is cached by the page itself (localStorage).
-const CACHE = "atis-board-v1";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const CACHE = "atis-board-v2";
+const SHELL = ["./", "index.html", "names.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -39,8 +39,14 @@ HISTORY = DATA / "history"
 EXTRA = DATA / "extra.json"    # airports outside airports.json, for the flight view
 FLIGHT = DATA / "flight.json"  # the airports of the pilot's flight, sent from the app via ntfy
 FLIGHT_KEEP = timedelta(hours=36)
-FLIGHT_MAX = 8
+FLIGHT_MAX = 8                 # airports per request
+FLIGHT_TOTAL = 24              # airports collected at once, newest requests first
 FLIGHT_EVERY = timedelta(minutes=30)
+FLIGHT_RETRY_EMPTY = timedelta(hours=3)  # atis.guru had nothing for it last time
+# Public ntfy topic the app sends flight airports to, so no device setup is needed.
+# Only 4-letter codes are taken from it and the number collected is capped, so a
+# stranger posting to it can at most make the collector read a few more airports.
+FLIGHT_TOPIC = "atis-board-flight-7dfc90fe"
 HISTORY_KEEP = 300          # entries kept per airport
 REFRESH_EVEN_IF_SAME_MIN = 60  # rewrite unchanged data at most this often
 STATE = ROOT / ".state" / "checked.json"  # last check per airport; kept in the Actions cache
@@ -434,23 +440,55 @@ def settings_messages() -> list[dict]:
     return _settings_msgs
 
 
-def flight_codes(now: datetime) -> list[str]:
-    """Airports of the pilot's current flight (sent by the app's flight view), kept 36 hours."""
+def _public_flight_messages() -> list[dict]:
+    out = []
     try:
-        cur = json.loads(FLIGHT.read_text())
-    except (FileNotFoundError, json.JSONDecodeError):
-        cur = {"codes": [], "ts": 0}
-    for body in settings_messages():
-        if body.get("kind") == "flight" and isinstance(body.get("codes"), list) \
-                and int(body.get("ts") or 0) > int(cur.get("ts") or 0):
-            codes = [str(c).upper() for c in body["codes"] if re.fullmatch(r"[A-Za-z]{4}", str(c))]
-            cur = {"codes": codes[:FLIGHT_MAX], "ts": int(body["ts"])}
-            print(f"flight airports from app: {cur['codes']}")
-            DATA.mkdir(exist_ok=True)
-            FLIGHT.write_text(json.dumps(cur) + "\n")
-    if now.timestamp() - int(cur.get("ts") or 0) > FLIGHT_KEEP.total_seconds():
-        return []
-    return cur.get("codes", [])
+        for ln in get(f"{NTFY_SERVER}/{FLIGHT_TOPIC}/json?poll=1&since=36h", timeout=20).splitlines():
+            ev = json.loads(ln)
+            if ev.get("event") != "message":
+                continue
+            try:
+                body = json.loads(ev.get("message") or "{}")
+            except json.JSONDecodeError:
+                continue
+            if isinstance(body, dict):
+                body["ts"] = int(ev.get("time") or 0)  # the server's time, not the sender's
+                body.setdefault("kind", "flight")
+                out.append(body)
+    except Exception as e:
+        print(f"flight requests not read: {e}", file=sys.stderr)
+    return out
+
+
+def flight_codes(now: datetime) -> list[str]:
+    """Airports of recent flights sent by the app's flight view (public topic, or the
+    owner's settings topic), each kept 36 hours, newest requests first."""
+    try:
+        reqs = json.loads(FLIGHT.read_text()).get("requests", [])
+    except (FileNotFoundError, json.JSONDecodeError, AttributeError):
+        reqs = []
+    seen = {(r["ts"], tuple(r["codes"])) for r in reqs}
+    for body in settings_messages() + _public_flight_messages():
+        if body.get("kind") != "flight" or not isinstance(body.get("codes"), list):
+            continue
+        codes = [str(c).upper() for c in body["codes"] if re.fullmatch(r"[A-Za-z]{4}", str(c))][:FLIGHT_MAX]
+        key = (int(body.get("ts") or 0), tuple(codes))
+        if codes and key not in seen:
+            seen.add(key)
+            reqs.append({"codes": codes, "ts": key[0]})
+            print(f"flight airports requested: {codes}")
+    cutoff = now.timestamp() - FLIGHT_KEEP.total_seconds()
+    reqs = sorted((r for r in reqs if r["ts"] > cutoff), key=lambda r: -r["ts"])
+    DATA.mkdir(exist_ok=True)
+    text = json.dumps({"requests": reqs}) + "\n"
+    if not FLIGHT.exists() or FLIGHT.read_text() != text:
+        FLIGHT.write_text(text)
+    out: list[str] = []
+    for r in reqs:
+        for c in r["codes"]:
+            if c not in out:
+                out.append(c)
+    return out[:FLIGHT_TOTAL]
 
 
 def collect_extra(cfg_ids: set, checked: dict, now: datetime, metar_due: bool, taf_due: bool) -> None:
@@ -473,9 +511,17 @@ def collect_extra(cfg_ids: set, checked: dict, now: datetime, metar_due: bool, t
         if icao in cfg_ids or icao in out:
             continue
         prev = old.get(icao) or {}
+        if re.fullmatch(r"K[A-Z]{3}", icao):
+            # a US airport without FAA D-ATIS has no text ATIS anywhere; weather only
+            out[icao] = {"source": "none", "flight": True, "atis": [],
+                         "note": "이 공항은 문자 ATIS(D-ATIS)를 제공하지 않습니다. 음성 ATIS로 확인하세요."}
+            if prev.get("metar"): out[icao]["metar"] = prev["metar"]
+            if prev.get("taf"): out[icao]["taf"] = prev["taf"]
+            continue
         last = checked.get(icao + "#extra")
+        wait = FLIGHT_RETRY_EMPTY if prev and not prev.get("atis") else FLIGHT_EVERY
         if last and now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) \
-                < FLIGHT_EVERY - DUE_SLACK:
+                < wait - DUE_SLACK:
             out[icao] = prev
             continue
         time.sleep(2)

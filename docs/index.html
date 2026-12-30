@@ -146,10 +146,14 @@ h2{font-family:var(--f-display);font-weight:600;font-size:20px;letter-spacing:.0
 .hist-row .hl{font-family:var(--f-display);font-weight:700;font-size:18px;color:var(--accent);min-width:18px}
 .hist-row pre{margin:8px 0 0;font-family:var(--f-mono);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 /* flight view */
-form.flight{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 18px}
+form.flight{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 18px}
 form.flight label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;min-width:0}
 input.code{font-family:var(--f-mono);font-size:17px;text-transform:uppercase;padding:9px 10px;border-radius:6px;border:1px solid var(--line);background:var(--mono-bg);color:var(--ink);width:100%;min-width:0}
-@media (max-width:560px){form.flight{grid-template-columns:1fr 1fr}form.flight .go{grid-column:1/-1}}
+form.flight .swap{align-self:end;height:44px;min-width:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+form.flight .swap:active{transform:scale(.94)}
+.recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-8px 0 18px;font-size:12px;color:var(--muted)}
+.recent button{font:inherit;font-family:var(--f-mono);font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+@media (max-width:560px){form.flight{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}form.flight .altn,form.flight .go{grid-column:1/-1}}
 .leg{margin:0 0 22px}
 .leg h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .leg h2 .role{font-family:var(--f-body);font-size:13px;font-weight:600;color:var(--accent-ink);background:var(--accent);padding:1px 8px;border-radius:4px;letter-spacing:0}
@@ -218,7 +222,7 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
 (function(){
   const REPO = "shpdragonfly-bit/atis-board";
   const RAW = "https://raw.githubusercontent.com/" + REPO + "/data/";  // data lives on the "data" branch
-  const K = {airport:"atisboard.airport", favs:"atisboard.favs", flight:"atisboard.flight", tab:"atisboard.tab", cache:"atisboard.cache", topic:"atisboard.ntfy", pend:"atisboard.alertPending", flightReq:"atisboard.flightReq"};
+  const K = {airport:"atisboard.airport", favs:"atisboard.favs", flight:"atisboard.flight", tab:"atisboard.tab", cache:"atisboard.cache", topic:"atisboard.ntfy", pend:"atisboard.alertPending", flightReq:"atisboard.flightReq", recent:"atisboard.recentFlights", altnBy:"atisboard.altnByDest"};
   const DEFAULT_FAVS = ["RKSI","RKSS","RKPC","RJAA","VHHH","KLAX"];
   const REGIONS = [["FAV","즐겨찾기"],["ALL","전체"],["KR","국내"],["JP","일본"],["CN","중국·대만·홍콩"],["SEA","동남아·인도"],["AM","미주"],["EU","유럽·중동"],["OC","대양주"]];
 
@@ -548,6 +552,23 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
   }
 
   // ---------- flight view ----------
+  function submitFlight(){
+    const f = $("flight-form");
+    if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event("submit", {cancelable:true}));
+  }
+  // last 5 flights, and the alternates last used for each destination
+  function rememberFlight(nf){
+    if (!nf.dep || !nf.dest) return;
+    const list = load(K.recent, []).filter(r => !(r.dep === nf.dep && r.dest === nf.dest));
+    list.unshift(nf);
+    save(K.recent, list.slice(0, 5));
+    if (nf.altn){ const by = load(K.altnBy, {}); by[nf.dest] = nf.altn; save(K.altnBy, by); }
+  }
+  function recentHtml(){
+    const list = load(K.recent, []);
+    if (!list.length) return "";
+    return `<div class="recent">최근 비행 ${list.map((r, i) => `<button type="button" data-i="${i}" title="${esc(r.altn ? "교체 " + r.altn : "")}">${esc(r.dep)} → ${esc(r.dest)}</button>`).join("")}</div>`;
+  }
   // Airports outside the list: every US D-ATIS airport, plus the airports of the flight the
   // app sent to the collector (data/extra.json, loaded only for this view).
   let extra = null, extraLoading = false, names = null;
@@ -619,22 +640,39 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);max-width:75ch}
       return `<section class="leg"><h2><span class="role">${role}</span>${esc(apt.name || "")} ${id} <a href="#${id}">공항 화면 →</a></h2>
         ${pick.note ? `<p class="leg-note">${esc(pick.note)}</p>` : ""}${metarBlock(apt)}${tafBlock(apt, want === "ARR")}<div class="grid">${pick.html}</div></section>`;
     }).join("");
+    if (!load(K.recent, []).length && fl.dep && fl.dest) rememberFlight(fl);  // the flight saved before this list existed
     $("view").innerHTML = `<form class="flight" id="flight-form" autocomplete="off">
         <label>출발<input class="code" id="f-dep" value="${esc(fl.dep)}" placeholder="RKSI" autocapitalize="characters"></label>
+        <button class="swap" type="button" id="f-swap" aria-label="출발과 목적지 바꾸기" title="출발과 목적지 바꾸기">⇄</button>
         <label>목적지<input class="code" id="f-dest" value="${esc(fl.dest)}" placeholder="KLAX" autocapitalize="characters"></label>
-        <label>교체 (여러 개 가능)<input class="code" id="f-altn" value="${esc(fl.altn)}" placeholder="KONT KSFO" autocapitalize="characters"></label>
+        <label class="altn">교체 (여러 개 가능)<input class="code" id="f-altn" value="${esc(fl.altn)}" placeholder="KONT KSFO" autocapitalize="characters"></label>
         <button class="btn primary go" type="submit">보기</button>
-      </form>${body || `<p class="empty">출발·목적지 공항을 입력하세요. ICAO, IATA 코드나 한글 이름(예: 인천)을 쓸 수 있습니다.</p>`}`;
+      </form>${recentHtml()}${body || `<p class="empty">출발·목적지 공항을 입력하세요. ICAO, IATA 코드나 한글 이름(예: 인천)을 쓸 수 있습니다.</p>`}`;
     $("flight-form").addEventListener("submit", async e => {
       e.preventDefault();
       const nf = {dep:$("f-dep").value.trim().toUpperCase(), dest:$("f-dest").value.trim().toUpperCase(), altn:$("f-altn").value.trim().toUpperCase()};
       save(K.flight, nf);
+      rememberFlight(nf);
       const codes = [nf.dep, nf.dest].concat(nf.altn.split(/[\s,\/]+/))
         .filter(c => /^[A-Z]{4}$/.test(c) && !resolve(c) && !(extra && extra[c] && extra[c].source === "faa"));
       await publishFlight([...new Set(codes)]);
       extra = null;  // reload the latest
       render();
     });
+    $("f-swap").addEventListener("click", () => {
+      const d = $("f-dep").value, t = $("f-dest").value;
+      $("f-dep").value = t; $("f-dest").value = d;
+      // alternates belong to the destination: use the ones last used for the new destination
+      const by = load(K.altnBy, {}), nd = d.trim().toUpperCase();
+      $("f-altn").value = by[nd] || "";
+      submitFlight();
+    });
+    document.querySelectorAll(".recent button").forEach(b => b.addEventListener("click", () => {
+      const r = load(K.recent, [])[+b.dataset.i];
+      if (!r) return;
+      $("f-dep").value = r.dep; $("f-dest").value = r.dest; $("f-altn").value = r.altn || "";
+      submitFlight();
+    }));
     if (needExtra) loadExtra();
     if (names === null){ names = {}; loadNames(); }
   }

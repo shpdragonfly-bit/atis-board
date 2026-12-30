@@ -47,6 +47,9 @@ FLIGHT_RETRY_EMPTY = timedelta(hours=3)  # atis.guru had nothing for it last tim
 # Only 4-letter codes are taken from it and the number collected is capped, so a
 # stranger posting to it can at most make the collector read a few more airports.
 FLIGHT_TOPIC = "atis-board-flight-7dfc90fe"
+# Airports the app has Korean names for (likely alternates): METAR and TAF are kept for
+# them in extra.json even before anyone asks, so the flight view shows weather at once.
+NAMES_FILE = ROOT / "docs" / "names.json"
 HISTORY_KEEP = 300          # entries kept per airport
 REFRESH_EVEN_IF_SAME_MIN = 60  # rewrite unchanged data at most this often
 STATE = ROOT / ".state" / "checked.json"  # last check per airport; kept in the Actions cache
@@ -538,6 +541,13 @@ def collect_extra(cfg_ids: set, checked: dict, now: datetime, metar_due: bool, t
         checked[icao + "#extra"] = iso(now)
         out[icao] = entry
         print(f"[{icao}] flight airport: {len(entry.get('atis', []))} ATIS")
+    try:
+        named = json.loads(NAMES_FILE.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        named = {}
+    for icao in named:
+        if icao not in cfg_ids and icao not in out and re.fullmatch(r"[A-Z]{4}", icao):
+            out[icao] = {"source": "wx", "atis": []}  # weather only until the app asks for it
     ids = sorted(out)
     metars = fetch_metars(ids, now) if ids and metar_due else {}
     tafs = fetch_tafs(ids) if ids and taf_due else {}

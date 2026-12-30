@@ -89,7 +89,14 @@ jobs:
             python scripts/collect.py || echo "collector reported failures"
             publish || echo "publish failed"
             echo "::endgroup::"
-            if [ "$i" -lt "$rounds" ]; then sleep "$INTERVAL"; fi
+            if [ "$i" -lt "$rounds" ]; then
+              # start the next round at minute 5, 15, 25... so METARs issued on the hour
+              # and half hour (on NOAA within a few minutes) are picked up about 5 minutes later
+              now=$(date -u +%s)
+              next=$(( (now - 300) / INTERVAL * INTERVAL + 300 + INTERVAL ))
+              if [ $((next - now)) -lt 60 ]; then next=$((next + INTERVAL)); fi
+              sleep $((next - now))
+            fi
           done
 
       - name: Keep the schedule enabled
